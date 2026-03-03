@@ -740,35 +740,116 @@ def health():
 
 # OpenClaw 状态文件路径 - 存放在项目根目录
 OPENCLAW_STATE_FILE = os.path.join(ROOT_DIR, ".openclaw_state.json")
+# OpenClaw workspace 路径
+OPENCLAW_WORKSPACE = os.path.join(os.path.dirname(ROOT_DIR), "workspace")
+
+
+def detect_state_from_transcript(transcript_path):
+    """从最近的对话记录智能分析工作状态"""
+    try:
+        if not os.path.exists(transcript_path):
+            return None, None
+        
+        # 读取最近的对话
+        with open(transcript_path, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+        
+        if not lines:
+            return None, None
+        
+        # 取最后 20 行分析
+        recent_lines = lines[-20:]
+        
+        # 关键词匹配状态
+        state_keywords = {
+            "writing": ["修改", "编写", "创建", "保存", "写入", "编辑", "代码", "开发"],
+            "researching": ["搜索", "查询", "分析", "研究", "了解", "查看", "阅读"],
+            "executing": ["执行", "运行", "启动", "安装", "部署", "编译"],
+            "syncing": ["同步", "上传", "推送", "提交", "git"],
+        }
+        
+        # 统计关键词出现次数
+        state_counts = {s: 0 for s in state_keywords}
+        detail_texts = []
+        
+        for line in recent_lines:
+            for state, keywords in state_keywords.items():
+                for kw in keywords:
+                    if kw in line:
+                        state_counts[state] += 1
+                        detail_texts.append(line.strip()[:50])
+        
+        # 找出最可能的状态
+        max_state = "idle"
+        max_count = 0
+        for state, count in state_counts.items():
+            if count > max_count:
+                max_count = count
+                max_state = state
+        
+        if max_count < 2:
+            return "idle", "待机中"
+        
+        # 生成描述
+        detail = f"正在{max_state}中"
+        if detail_texts:
+            detail = detail_texts[-1][:30]
+        
+        return max_state, detail
+        
+    except Exception as e:
+        return None, None
 
 
 @app.route("/openclaw-status", methods=["GET"])
 def get_openclaw_status():
-    """获取 OpenClaw AI 的当前状态"""
+    """获取 OpenClaw AI 的当前状态 - 支持主动拉取"""
+    # 优先从状态文件读取
     try:
-        # 尝试从 OpenClaw 状态文件读取
         if os.path.exists(OPENCLAW_STATE_FILE):
             with open(OPENCLAW_STATE_FILE, "r", encoding="utf-8") as f:
                 oc_state = json.load(f)
                 return jsonify({
+                    "source": "file",
                     "state": oc_state.get("state", "idle"),
                     "detail": oc_state.get("detail", ""),
                     "timestamp": oc_state.get("timestamp", datetime.now().isoformat())
                 })
-        
-        # 如果没有状态文件，返回默认状态
-        return jsonify({
-            "state": "idle",
-            "detail": "AI 待机中",
-            "timestamp": datetime.now().isoformat()
-        })
-    except Exception as e:
-        return jsonify({
-            "state": "idle",
-            "detail": "AI 待机中",
-            "error": str(e),
-            "timestamp": datetime.now().isoformat()
-        })
+    except:
+        pass
+    
+    # 尝试从对话记录分析状态
+    try:
+        transcript_dir = OPENCLAW_WORKSPACE
+        if os.path.exists(transcript_dir):
+            # 找最新的 transcript 文件
+            transcripts = [f for f in os.listdir(transcript_dir) 
+                         if f.endswith('.jsonl') and 'transcript' in f.lower()]
+            if not transcripts:
+                transcripts = [f for f in os.listdir(transcript_dir) if f.endswith('.jsonl')]
+            
+            if transcripts:
+                transcripts.sort(key=lambda x: os.path.getmtime(os.path.join(transcript_dir, x)), reverse=True)
+                latest_transcript = os.path.join(transcript_dir, transcripts[0])
+                
+                state, detail = detect_state_from_transcript(latest_transcript)
+                if state:
+                    return jsonify({
+                        "source": "transcript",
+                        "state": state,
+                        "detail": detail,
+                        "timestamp": datetime.now().isoformat()
+                    })
+    except:
+        pass
+    
+    # 默认状态
+    return jsonify({
+        "source": "default",
+        "state": "idle",
+        "detail": "AI 待机中",
+        "timestamp": datetime.now().isoformat()
+    })
 
 
 @app.route("/yesterday-memo", methods=["GET"])

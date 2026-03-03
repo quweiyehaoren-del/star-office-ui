@@ -51,10 +51,34 @@ python3 app.py
 
 ## 🔌 OpenClaw 集成
 
-本项目会自动与 OpenClaw 集成，实现 AI 状态实时同步：
+本项目支持**两种**状态获取方式，保留推送接口的同时，支持主动拉取：
 
-### 状态文件位置
-项目根目录的 `.openclaw_state.json` 文件会自动被读取
+### 方式一：主动拉取（推荐）
+应用会主动分析你的工作状态，无需额外配置：
+- 分析对话记录（transcript）智能判断状态
+- 关键词匹配：代码、搜索、执行、同步等
+- 前端每 5 秒自动拉取最新状态
+
+### 方式二：推送接口（可选）
+主动推送状态到应用：
+
+**API 接口：**
+```
+POST /set_state
+Content-Type: application/json
+
+{"state": "writing", "detail": "正在写代码"}
+```
+
+**命令行：**
+```bash
+curl -X POST http://127.0.0.1:18791/set_state \
+  -H "Content-Type: application/json" \
+  -d '{"state":"writing","detail":"正在开发新功能"}'
+```
+
+### 状态文件位置（备用）
+项目根目录的 `.openclaw_state.json` 文件也会被读取
 
 ### 状态格式
 ```json
@@ -73,7 +97,7 @@ python3 app.py
 - `error` - 报错/报警
 
 ### 自动同步
-- 前端每 5 秒从状态文件获取最新状态
+- 前端每 5 秒主动拉取最新状态
 - 状态变化时自动更新办公室角色位置
 
 切状态试试（在项目根目录执行）：
