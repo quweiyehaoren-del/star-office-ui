@@ -818,7 +818,7 @@ def get_yesterday_memo():
 
 
 def extract_events_from_file(file_path, max_events=8):
-    """从 memory 文件中提取事件（按时间顺序）"""
+    """从 memory 文件中提取事件（按时间顺序）- 智能提取"""
     try:
         with open(file_path, "r", encoding="utf-8") as f:
             content = f.read()
@@ -826,21 +826,51 @@ def extract_events_from_file(file_path, max_events=8):
         events = []
         lines = content.strip().split("\n")
         
+        # 关键词分类器
+        keywords = {
+            "code": ["修改", "添加", "修复", "开发", "代码", "功能", "优化"],
+            "chat": ["对话", "交流", "回复", "聊天", "消息"],
+            "learn": ["学习", "研究", "分析", "了解", "查资料"],
+            "create": ["创建", "新建", "制作", "设计"],
+            "finish": ["完成", "解决", "搞定", "成功", "做好"]
+        }
+        
+        categorized = {k: [] for k in keywords.keys()}
+        
         for line in lines:
             line = line.strip()
             if not line:
                 continue
             if line.startswith("#"):
                 continue
-            # 提取事件：去除前缀符号后，保留有意义的行
+            
             event_text = line.lstrip("- *").strip()
-            if len(event_text) > 5:  # 过滤太短的
-                # 隐私清理
+            if len(event_text) > 5:
                 event_text = sanitize_content(event_text)
-                # 截断过长的
                 if len(event_text) > 50:
                     event_text = event_text[:47] + "..."
-                events.append(event_text)
+                
+                # 分类事件
+                categorized_event = False
+                for cat, kws in keywords.items():
+                    for kw in kws:
+                        if kw in event_text:
+                            categorized[cat].append(event_text)
+                            categorized_event = True
+                            break
+                    if categorized_event:
+                        break
+                
+                # 未分类的归入其他
+                if not categorized_event:
+                    events.append(event_text)
+        
+        # 按优先级排序: 完成 > 代码 > 创建 > 学习 > 聊天 > 其他
+        priority_order = ["finish", "code", "create", "learn", "chat"]
+        for cat in priority_order:
+            events.extend(categorized[cat])
+            if len(events) >= max_events:
+                break
         
         return events[:max_events]
     except Exception as e:
@@ -849,35 +879,39 @@ def extract_events_from_file(file_path, max_events=8):
 
 
 def extract_memories_from_file(file_path, max_memories=5):
-    """从 memory 文件中提取记忆/感悟"""
+    """从 memory 文件中提取记忆/感悟 - 智能提取"""
     try:
         with open(file_path, "r", encoding="utf-8") as f:
             content = f.read()
         
         memories = []
-        # 寻找以 "【" 或 "记住" 或 "学到" 开头的行作为记忆
         lines = content.strip().split("\n")
+        
+        # 记忆关键词
+        memory_keywords = ["记住", "学到", "感悟", "【", "收获", "教训", "心得", "发现"]
         
         for line in lines:
             line = line.strip()
             if not line:
                 continue
-            if "【" in line or "记住" in line or "学到" in line or "感悟" in line:
-                # 清理并截断
-                mem = sanitize_content(line)
+            
+            # 检查是否是记忆行
+            is_memory = any(kw in line for kw in memory_keywords)
+            
+            if is_memory:
+                mem = sanitize_content(line.lstrip("- *").strip())
                 if len(mem) > 60:
                     mem = mem[:57] + "..."
                 memories.append(mem)
         
-        # 如果没有明确的记忆标记，提取最后几行作为感悟
-        if not memories:
-            core_lines = []
-            for line in lines:
+        # 如果没有明确的记忆，提取有价值的总结
+        if len(memories) < 2:
+            for line in lines[-10:]:
                 line = line.strip()
-                if line and not line.startswith("#") and len(line) > 10:
-                    core_lines.append(sanitize_content(line))
-            if core_lines:
-                memories = core_lines[-max_memories:]
+                if line and not line.startswith("#") and len(line) > 15:
+                    mem = sanitize_content(line)
+                    if mem not in memories and len(memories) < max_memories:
+                        memories.append(mem)
         
         return memories[:max_memories]
     except Exception as e:

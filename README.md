@@ -1,15 +1,29 @@
-# Star Office UI
+# Star Office UI ⭐
 
-一个面向多 Agent 协作的像素办公室看板：把 AI 助手（OpenClaw / 龙虾）的工作状态实时可视化，帮助团队直观看到“谁在做什么、昨天做了什么、现在是否在线”。
+一个面向多 Agent 协作的**通用像素办公室看板**：把 AI 助手的工作状态实时可视化，帮助团队直观看到"谁在做什么、昨天做了什么、现在是否在线"。
 
 ![Star Office UI 预览](docs/screenshots/office-preview-20260301.jpg)
 
 ---
 
+## 🎯 通用化设计
+
+本项目已设计为**通用可视化工具**，任何使用 OpenClaw 的用户都可以快速部署：
+
+### 核心特性
+- 🤖 **AI 状态实时同步** - 自动获取 OpenClaw Agent 工作状态
+- 🎮 **像素风格可视化** - 可爱有趣的办公室看板
+- 📝 **智能工作汇总** - 自动从 memory 文件提取关键事件
+- 🎵 **多首背景音乐** - 8-bit 宝可梦风格音乐可切换
+- ⚡ **皮卡丘互动** - 点击皮卡丘会有可爱互动
+- ⏰ **每日自动优化** - 定时任务自动同步和记录
+
+---
+
 ## 这是个什么项目？（一句话）
 
-Star Office UI 是一个“多人协作状态看板”——你可以把它想象成：
-> 一个实时更新的“像素办公室仪表盘”：你的 AI 助手（和你邀请的其他 Agent）会根据状态自动走到不同位置（休息区 / 工作区 / bug 区），你还能看到他们昨天的工作小记。
+Star Office UI 是一个"多人协作状态看板"--你可以把它想象成：
+> 一个实时更新的"像素办公室仪表盘"：你的 AI 助手（和你邀请的其他 Agent）会根据状态自动走到不同位置（休息区 / 工作区 / bug 区），你还能看到他们昨天的工作小记。
 
 ---
 
@@ -33,6 +47,35 @@ python3 app.py
 
 打开：**http://127.0.0.1:18791**
 
+---
+
+## 🔌 OpenClaw 集成
+
+本项目会自动与 OpenClaw 集成，实现 AI 状态实时同步：
+
+### 状态文件位置
+项目根目录的 `.openclaw_state.json` 文件会自动被读取
+
+### 状态格式
+```json
+{
+  "state": "writing",
+  "detail": "正在分析代码"
+}
+```
+
+### 支持的状态
+- `idle` - 待命/休息
+- `writing` - 工作/写代码
+- `researching` - 调研/研究
+- `executing` - 执行任务
+- `syncing` - 同步中
+- `error` - 报错/报警
+
+### 自动同步
+- 前端每 5 秒从状态文件获取最新状态
+- 状态变化时自动更新办公室角色位置
+
 切状态试试（在项目根目录执行）：
 ```bash
 python3 set_state.py writing "正在整理文档"
@@ -51,8 +94,8 @@ Star Office UI 目前实现了：
    - 状态：`idle`（闲置）、`writing`（工作）、`researching`（研究）、`executing`（执行）、`syncing`（同步）、`error`（报 bug）
    - 状态会映射到办公室里的不同区域，并通过动画/气泡展示。
 
-2. **“昨日小记”微型总结**
-   - 前端展示“昨日小记”卡片。
+2. **"昨日小记"微型总结**
+   - 前端展示"昨日小记"卡片。
    - 后端从 `memory/*.md` 中读取昨天（或最近可用）的记录，做基础脱敏后展示。
 
 3. **支持邀请其他访客加入办公室（功能持续迭代中）**
@@ -74,7 +117,7 @@ Star Office UI 目前实现了：
 本次发布相对早期基础版，新增/升级重点如下：
 
 - 新增多 Agent 机制：`/join-agent`、`/agent-push`、`/leave-agent`、`/agents`
-- 新增“昨日小记”接口与前端展示：`/yesterday-memo`
+- 新增"昨日小记"接口与前端展示：`/yesterday-memo`
 - 状态体系更完整：支持 `syncing`、`error` 等状态可视化
 - 场景与角色动画升级：补充大量像素动画资产（含访客角色）
 - 文档与 Skill 重写：更适合外部程序员快速上手
@@ -144,10 +187,10 @@ python3 set_state.py idle "待命中"
 ### 其他资产说明与免责（重要）
 
 - **主角色（宝石海星）与谐音说明**：
-  - “宝石海星”是任天堂《宝可梦》（Pokémon）系列中已有的角色 IP，**不是本项目原创 IP**。
-  - 本项目仅为**非商用二创/粉丝创作**：选择这个角色，是因为“宝石海星”与作者名字“海辛”在中文发音上有谐音趣味。
+  - "宝石海星"是任天堂《宝可梦》（Pokémon）系列中已有的角色 IP，**不是本项目原创 IP**。
+  - 本项目仅为**非商用二创/粉丝创作**：选择这个角色，是因为"宝石海星"与作者名字"海辛"在中文发音上有谐音趣味。
   - 本项目的二创内容仅供学习、演示、交流使用，**无任何商业用途**。
-  - 任天堂、宝可梦、“宝石海星”均为任天堂/宝可梦公司的商标或注册商标。
+  - 任天堂、宝可梦、"宝石海星"均为任天堂/宝可梦公司的商标或注册商标。
   - 若你计划使用本项目相关内容，请使用你自己的原创角色/美术资产。
 
 - **办公室场景与其他素材**：由本项目作者团队自行制作。
@@ -183,9 +226,9 @@ python3 set_state.py idle "待命中"
 
 ## 8、作者社交账号
 
-- **X：Ring Hyacinth (@ring_hyacinth)**  
+- **X：Ring Hyacinth (@ring_hyacinth)**
   https://x.com/ring_hyacinth
-- **X：Simon Lee (@simonxxoo)**  
+- **X：Simon Lee (@simonxxoo)**
   https://x.com/simonxxoo
 
 ---
@@ -223,7 +266,7 @@ star-office-ui/
 
 # Star Office UI
 
-A pixel office dashboard for multi-agent collaboration: visualize your AI assistants’ (OpenClaw / "lobster") work status in real-time, helping the team intuitively see "who is doing what, what they did yesterday, and whether they are online now."
+A pixel office dashboard for multi-agent collaboration: visualize your AI assistants' (OpenClaw / "lobster") work status in real-time, helping the team intuitively see "who is doing what, what they did yesterday, and whether they are online now."
 
 ![Star Office UI Preview](docs/screenshots/office-preview-20260301.jpg)
 
@@ -231,7 +274,7 @@ A pixel office dashboard for multi-agent collaboration: visualize your AI assist
 
 ## What is this project? (In one sentence)
 
-Star Office UI is a "multi-person collaboration status dashboard"—think of it as:
+Star Office UI is a "multi-person collaboration status dashboard"-think of it as:
 > A real-time "pixel office dashboard": your AI assistants (and other agents you invite) automatically move to different areas based on their status (breakroom / desk / bug area), and you can also see a micro-summary of their work from yesterday.
 
 ---
@@ -276,7 +319,7 @@ Star Office UI currently provides:
 
 2. **"Yesterday Memo" micro-summary**
    - A "Yesterday Memo" card in the UI.
-   - Backend reads yesterday’s (or most recent available) records from `memory/*.md` and displays them after basic privacy sanitization.
+   - Backend reads yesterday's (or most recent available) records from `memory/*.md` and displays them after basic privacy sanitization.
 
 3. **Support inviting other guests to join the office (feature ongoing)**
    - Join via join key.
@@ -358,19 +401,19 @@ python3 set_state.py idle "Standing by"
 
 ### Guest character asset source
 
-Guest character animations use LimeZu’s free assets:
+Guest character animations use LimeZu's free assets:
 - **Animated Mini Characters 2 (Platformer) [FREE]**
 - https://limezu.itch.io/animated-mini-characters-2-platform-free
 
-Please keep the source attribution and follow the original author’s license terms when redistributing / demonstrating.
+Please keep the source attribution and follow the original author's license terms when redistributing / demonstrating.
 
 ### Other asset notes & disclaimer (Important)
 
 - **Main character (Starmie) & homophone note:**
-  - “Starmie” is an existing character IP from Nintendo/Pokémon, **not original to this project**.
-  - This project is **non-commercial fan creation only**: this character was chosen because of a fun homophone between “Starmie” and the author’s Chinese name “海辛” (Hǎi Xīn).
+  - "Starmie" is an existing character IP from Nintendo/Pokémon, **not original to this project**.
+  - This project is **non-commercial fan creation only**: this character was chosen because of a fun homophone between "Starmie" and the author's Chinese name "海辛" (Hǎi Xīn).
   - All fan-created content in this project is for **learning, demonstration, and idea sharing only, with no commercial use**.
-  - Nintendo, Pokémon, and “Starmie” are trademarks or registered trademarks of Nintendo/The Pokémon Company.
+  - Nintendo, Pokémon, and "Starmie" are trademarks or registered trademarks of Nintendo/The Pokémon Company.
   - If you plan to use any content related to this project, please use your own original characters/art assets.
 
 - **Office scene & other assets:** created by the project author team.
@@ -406,9 +449,9 @@ If you make an interesting modification, please share!
 
 ## VIII. Author social accounts
 
-- **X: Ring Hyacinth (@ring_hyacinth)**  
+- **X: Ring Hyacinth (@ring_hyacinth)**
   https://x.com/ring_hyacinth
-- **X: Simon Lee (@simonxxoo)**  
+- **X: Simon Lee (@simonxxoo)**
   https://x.com/simonxxoo
 
 ---
