@@ -215,13 +215,19 @@
         .guest-agent-buttons button.leave-btn:hover {
             background: #6a2828;
         }
-        /* 音乐开关按钮 */
-        #music-toggle {
+        
+        /* 音乐控制按钮组 */
+        #music-controls {
             position: fixed;
             top: 12px;
             left: 50%;
             transform: translateX(-50%);
             z-index: 999999;
+            display: flex;
+            gap: 8px;
+        }
+        
+        .music-btn {
             padding: 8px 14px;
             font-family: 'ArkPixel', monospace;
             font-size: 12px;
@@ -235,17 +241,25 @@
             align-items: center;
             gap: 6px;
         }
-        #music-toggle:hover {
+        
+        .music-btn:hover {
             background: #444;
             border-color: #e94560;
         }
-        #music-toggle.active {
+        
+        .music-btn.active {
             background: #2d5a3d;
             border-color: #4ade80;
             color: #4ade80;
         }
-        #music-toggle .music-icon {
+        
+        .music-btn .music-icon {
             font-size: 14px;
+        }
+        
+        /* 停止按钮样式 */
+        #music-stop {
+            padding: 8px 12px;
         }
 
         /* Memo 区域 - 实时事件滚动 */
@@ -499,11 +513,16 @@
     
     <div id="game-container"></div>
     
-    <!-- 音乐开关 -->
-    <button id="music-toggle" onclick="toggleMusic()">
-        <span class="music-icon">🎵</span>
-        <span id="music-text">配乐关</span>
-    </button>
+    <!-- 音乐控制按钮 -->
+    <div id="music-controls">
+        <button id="music-toggle" class="music-btn" onclick="toggleMusic()">
+            <span class="music-icon">🎵</span>
+            <span id="music-text">配乐关</span>
+        </button>
+        <button id="music-stop" class="music-btn" onclick="stopMusic()" title="停止音乐">
+            <span>⏹</span>
+        </button>
+    </div>
     
     <!-- 底部面板容器 -->
     <div id="bottom-panels">
@@ -613,53 +632,149 @@
         let audioContext = null;
         let musicInterval = null;
         let isPlaying = false;
+        let currentMelodyIndex = 0;
         
         // 8-bit 宝可梦风格音符频率 (C大调)
         const NOTES = {
             C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
             C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
             C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
-            REST: 0
+            REST: 0,
+            Db4: 277.18, Eb4: 311.13, Gb4: 369.99, Ab4: 415.30, Bb4: 466.16,
+            Db5: 554.37, Eb5: 622.25
         };
         
-        // 宝可梦风格旋律循环 (简单版)
-        const MELODY = [
-            { note: 'E4', duration: 0.15 },
-            { note: 'E4', duration: 0.15 },
-            { note: 'REST', duration: 0.15 },
-            { note: 'E4', duration: 0.15 },
-            { note: 'REST', duration: 0.15 },
-            { note: 'C4', duration: 0.15 },
-            { note: 'E4', duration: 0.3 },
-            { note: 'G4', duration: 0.3 },
-            { note: 'REST', duration: 0.3 },
-            { note: 'G3', duration: 0.3 },
-            { note: 'REST', duration: 0.3 },
-            { note: 'C4', duration: 0.3 },
-            { note: 'REST', duration: 0.15 },
-            { note: 'G3', duration: 0.3 },
-            { note: 'REST', duration: 0.15 },
-            { note: 'E3', duration: 0.3 },
-            { note: 'REST', duration: 0.15 },
-            { note: 'A3', duration: 0.3 },
-            { note: 'B3', duration: 0.3 },
-            { note: 'Bb3', duration: 0.15 },
-            { note: 'A3', duration: 0.3 },
-            { note: 'G3', duration: 0.2 },
-            { note: 'E4', duration: 0.15 },
-            { note: 'G4', duration: 0.15 },
-            { note: 'A4', duration: 0.15 },
-            { note: 'F4', duration: 0.15 },
-            { note: 'G4', duration: 0.15 },
-            { note: 'REST', duration: 0.15 },
-            { note: 'E4', duration: 0.3 },
-            { note: 'C4', duration: 0.15 },
-            { note: 'D4', duration: 0.15 },
-            { note: 'B3', duration: 0.3 },
+        // 宝可梦风格旋律集合 - 可切换
+        const MELODIES = [
+            // 旋律1: 经典宝可梦主题曲风格
+            {
+                name: "经典主题曲",
+                tempo: 140,
+                loop: [
+                    { note: 'E4', duration: 0.15 },
+                    { note: 'E4', duration: 0.15 },
+                    { note: 'REST', duration: 0.15 },
+                    { note: 'E4', duration: 0.15 },
+                    { note: 'REST', duration: 0.15 },
+                    { note: 'C4', duration: 0.15 },
+                    { note: 'E4', duration: 0.3 },
+                    { note: 'G4', duration: 0.3 },
+                    { note: 'REST', duration: 0.3 },
+                    { note: 'G3', duration: 0.3 },
+                    { note: 'REST', duration: 0.3 },
+                    { note: 'C4', duration: 0.3 },
+                    { note: 'REST', duration: 0.15 },
+                    { note: 'G3', duration: 0.3 },
+                    { note: 'REST', duration: 0.15 },
+                    { note: 'E3', duration: 0.3 },
+                    { note: 'REST', duration: 0.15 },
+                    { note: 'A3', duration: 0.3 },
+                    { note: 'B3', duration: 0.3 },
+                    { note: 'Bb3', duration: 0.15 },
+                    { note: 'A3', duration: 0.3 },
+                    { note: 'G3', duration: 0.2 },
+                    { note: 'E4', duration: 0.15 },
+                    { note: 'G4', duration: 0.15 },
+                    { note: 'A4', duration: 0.15 },
+                    { note: 'F4', duration: 0.15 },
+                    { note: 'G4', duration: 0.15 },
+                    { note: 'REST', duration: 0.15 },
+                    { note: 'E4', duration: 0.3 },
+                    { note: 'C4', duration: 0.15 },
+                    { note: 'D4', duration: 0.15 },
+                    { note: 'B3', duration: 0.3 },
+                ]
+            },
+            // 旋律2: 皮卡丘之歌风格
+            {
+                name: "皮卡丘之歌",
+                tempo: 160,
+                loop: [
+                    { note: 'C4', duration: 0.2 },
+                    { note: 'C4', duration: 0.1 },
+                    { note: 'C4', duration: 0.2 },
+                    { note: 'A3', duration: 0.3 },
+                    { note: 'G3', duration: 0.3 },
+                    { note: 'E3', duration: 0.3 },
+                    { note: 'G3', duration: 0.2 },
+                    { note: 'A3', duration: 0.2 },
+                    { note: 'C4', duration: 0.2 },
+                    { note: 'C4', duration: 0.1 },
+                    { note: 'C4', duration: 0.2 },
+                    { note: 'A3', duration: 0.3 },
+                    { note: 'G3', duration: 0.3 },
+                    { note: 'E3', duration: 0.3 },
+                    { note: 'E3', duration: 0.3 },
+                    { note: 'E3', duration: 0.3 },
+                    { note: 'C4', duration: 0.2 },
+                    { note: 'C4', duration: 0.1 },
+                    { note: 'C4', duration: 0.2 },
+                    { note: 'A3', duration: 0.3 },
+                    { note: 'G3', duration: 0.3 },
+                    { note: 'E3', duration: 0.3 },
+                    { note: 'G3', duration: 0.2 },
+                    { note: 'A3', duration: 0.2 },
+                    { note: 'E4', duration: 0.2 },
+                    { note: 'D4', duration: 0.2 },
+                    { note: 'C4', duration: 0.4 },
+                ]
+            },
+            // 旋律3: 战斗风格
+            {
+                name: "战斗旋律",
+                tempo: 180,
+                loop: [
+                    { note: 'C4', duration: 0.1 },
+                    { note: 'E4', duration: 0.1 },
+                    { note: 'G4', duration: 0.1 },
+                    { note: 'C5', duration: 0.2 },
+                    { note: 'G4', duration: 0.1 },
+                    { note: 'E4', duration: 0.1 },
+                    { note: 'C4', duration: 0.2 },
+                    { note: 'REST', duration: 0.1 },
+                    { note: 'C4', duration: 0.1 },
+                    { note: 'E4', duration: 0.1 },
+                    { note: 'G4', duration: 0.1 },
+                    { note: 'C5', duration: 0.2 },
+                    { note: 'G4', duration: 0.1 },
+                    { note: 'E4', duration: 0.1 },
+                    { note: 'G4', duration: 0.2 },
+                    { note: 'REST', duration: 0.1 },
+                    { note: 'E4', duration: 0.1 },
+                    { note: 'G4', duration: 0.1 },
+                    { note: 'C5', duration: 0.1 },
+                    { note: 'E5', duration: 0.2 },
+                    { note: 'D5', duration: 0.1 },
+                    { note: 'C5', duration: 0.2 },
+                    { note: 'G4', duration: 0.1 },
+                    { note: 'E4', duration: 0.1 },
+                    { note: 'C4', duration: 0.3 },
+                ]
+            },
+            // 旋律4: 休闲放松风格
+            {
+                name: "休闲旋律",
+                tempo: 120,
+                loop: [
+                    { note: 'G3', duration: 0.3 },
+                    { note: 'A3', duration: 0.3 },
+                    { note: 'B3', duration: 0.3 },
+                    { note: 'A3', duration: 0.3 },
+                    { note: 'G3', duration: 0.3 },
+                    { note: 'E3', duration: 0.3 },
+                    { note: 'C3', duration: 0.3 },
+                    { note: 'E3', duration: 0.3 },
+                    { note: 'G3', duration: 0.3 },
+                    { note: 'A3', duration: 0.3 },
+                    { note: 'B3', duration: 0.3 },
+                    { note: 'A3', duration: 0.3 },
+                    { note: 'G3', duration: 0.3 },
+                    { note: 'E3', duration: 0.3 },
+                    { note: 'C3', duration: 0.3 },
+                    { note: 'D3', duration: 0.3 },
+                ]
+            }
         ];
-        
-        // 添加 Bb3 到 NOTES
-        NOTES.Bb3 = 233.08;
         
         // 创建音频上下文
         function initAudio() {
@@ -667,6 +782,42 @@
                 audioContext = new (window.AudioContext || window.webkitAudioContext)();
             }
             return audioContext;
+        }
+        
+        // 播放皮卡丘叫声 (pika pika!)
+        function playPikachuSound() {
+            try {
+                const ctx = initAudio();
+                if (!ctx) return;
+                
+                // 皮卡丘经典的叫声 - 快速的高音
+                const pikaSounds = [
+                    { freq: 2000, duration: 0.08 },
+                    { freq: 2200, duration: 0.08 },
+                    { freq: 2400, duration: 0.1 },
+                ];
+                
+                pikaSounds.forEach((sound, i) => {
+                    setTimeout(() => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(sound.freq, ctx.currentTime);
+                        
+                        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + sound.duration);
+                        
+                        osc.start(ctx.currentTime);
+                        osc.stop(ctx.currentTime + sound.duration);
+                    }, i * 100);
+                });
+            } catch (e) {
+                console.log('皮卡丘叫声播放失败:', e);
+            }
         }
         
         // 播放单个音符
@@ -691,32 +842,38 @@
             oscillator.stop(audioContext.currentTime + duration);
         }
         
-        // 播放旋律
+        // 当前播放的音符索引
+        let melodyNoteIndex = 0;
+        let melodyStartTime = 0;
+        let melodyTimeout = null;
+        let bassInterval = null;
+        
+        // 播放当前旋律
         function playMelody() {
             if (!isPlaying) return;
             
-            let currentIndex = 0;
-            let startTime = Date.now();
+            const currentMelody = MELODIES[currentMelodyIndex];
+            const melody = currentMelody.loop;
             
             function playNextNote() {
                 if (!isPlaying) return;
                 
-                const elapsed = (Date.now() - startTime) / 1000;
+                const elapsed = (Date.now() - melodyStartTime) / 1000;
                 let accumulatedTime = 0;
                 
                 // 找到当前应该播放的音符
-                while (accumulatedTime + MELODY[currentIndex].duration <= elapsed) {
-                    accumulatedTime += MELODY[currentIndex].duration;
-                    currentIndex = (currentIndex + 1) % MELODY.length;
+                while (accumulatedTime + melody[melodyNoteIndex].duration <= elapsed) {
+                    accumulatedTime += melody[melodyNoteIndex].duration;
+                    melodyNoteIndex = (melodyNoteIndex + 1) % melody.length;
                     
-                    if (currentIndex === 0) {
-                        startTime = Date.now();
+                    if (melodyNoteIndex === 0) {
+                        melodyStartTime = Date.now();
                         elapsed = 0;
                         break;
                     }
                 }
                 
-                const currentNote = MELODY[currentIndex];
+                const currentNote = melody[melodyNoteIndex];
                 const freq = NOTES[currentNote.note] || 0;
                 
                 if (freq > 0) {
@@ -724,19 +881,57 @@
                 }
                 
                 // 调度下一个音符
-                setTimeout(playNextNote, currentNote.duration * 1000);
+                melodyTimeout = setTimeout(playNextNote, currentNote.duration * 1000);
             }
             
+            melodyStartTime = Date.now();
+            melodyNoteIndex = 0;
             playNextNote();
             
             // 添加低音伴奏
-            setInterval(() => {
+            if (bassInterval) clearInterval(bassInterval);
+            bassInterval = setInterval(() => {
                 if (!isPlaying || !audioContext) return;
-                // 每两拍加一个低音
-                const bassNotes = [NOTES.C3, NOTES.G3, NOTES.A3, NOTES.E3];
+                const currentMelody = MELODIES[currentMelodyIndex];
+                const bassNotes = currentMelody.tempo > 150 
+                    ? [NOTES.C3, NOTES.G3, NOTES.E3]  // 轻快
+                    : [NOTES.C3, NOTES.G3, NOTES.A3, NOTES.E3];  // 舒缓
                 const randomBass = bassNotes[Math.floor(Math.random() * bassNotes.length)];
-                playNote(randomBass, 0.4, 0.08);
-            }, 800);
+                playNote(randomBass, 0.4, 0.06);
+            }, 60000 / MELODIES[currentMelodyIndex].tempo * 2);
+        }
+        
+        // 切换到下一首音乐
+        function nextMusic() {
+            if (!isPlaying) return;
+            
+            // 停止当前旋律
+            if (melodyTimeout) {
+                clearTimeout(melodyTimeout);
+                melodyTimeout = null;
+            }
+            
+            // 切换到下一首
+            currentMelodyIndex = (currentMelodyIndex + 1) % MELODIES.length;
+            
+            // 更新按钮文字
+            updateMusicButtonText();
+            
+            // 播放新旋律
+            playMelody();
+            
+            // 保存选择
+            localStorage.setItem('starOfficeMusicIndex', currentMelodyIndex);
+            
+            console.log('切换到: ' + MELODIES[currentMelodyIndex].name);
+        }
+        
+        // 更新音乐按钮文字
+        function updateMusicButtonText() {
+            const text = document.getElementById('music-text');
+            if (text && MELODIES[currentMelodyIndex]) {
+                text.textContent = MELODIES[currentMelodyIndex].name;
+            }
         }
         
         // 播放背景音乐
@@ -767,34 +962,47 @@
             console.log('音乐已停止');
         }
         
-        // 切换音乐开关
+        // 切换音乐开关/切换歌曲
         function toggleMusic() {
             const btn = document.getElementById('music-toggle');
-            const text = document.getElementById('music-text');
             
-            musicEnabled = !musicEnabled;
-            
-            if (musicEnabled) {
-                btn.classList.add('active');
-                text.textContent = '配乐开';
-                playBackgroundMusic();
-            } else {
-                btn.classList.remove('active');
-                text.textContent = '配乐关';
-                stopBackgroundMusic();
+            // 如果当前正在播放，点击切换下一首
+            if (isPlaying) {
+                nextMusic();
+                return;
             }
             
+            // 否则开启音乐
+            musicEnabled = true;
+            btn.classList.add('active');
+            playBackgroundMusic();
+            
             // 保存状态到 localStorage
-            localStorage.setItem('starOfficeMusic', musicEnabled ? 'on' : 'off');
+            localStorage.setItem('starOfficeMusic', 'on');
+        }
+        
+        // 停止音乐
+        function stopMusic() {
+            const btn = document.getElementById('music-toggle');
+            btn.classList.remove('active');
+            document.getElementById('music-text').textContent = '配乐关';
+            stopBackgroundMusic();
+            localStorage.setItem('starOfficeMusic', 'off');
         }
         
         // 页面加载时恢复音乐状态
         function restoreMusicState() {
+            // 恢复上次选择的音乐
+            const savedIndex = localStorage.getItem('starOfficeMusicIndex');
+            if (savedIndex !== null) {
+                currentMelodyIndex = parseInt(savedIndex, 10) || 0;
+            }
+            
             const savedState = localStorage.getItem('starOfficeMusic');
             if (savedState === 'on') {
                 musicEnabled = true;
                 document.getElementById('music-toggle').classList.add('active');
-                document.getElementById('music-text').textContent = '配乐开';
+                updateMusicButtonText();
                 // 延迟播放，等待用户交互
                 document.addEventListener('click', function once() {
                     playBackgroundMusic();
@@ -1600,7 +1808,7 @@
             loadingProgressContainer = document.getElementById('loading-progress-container');
             
             // 设置资源总数（全部首屏加载：装饰也第一时间出现）
-            totalAssets = 15;
+            totalAssets = 16; // 增加1张皮卡丘图片
             loadedAssets = 0;
             
             // 加载进度监听
@@ -1655,6 +1863,9 @@
             this.load.image('guestagent1', '/static/guestagent1.webp?v={{VERSION_TIMESTAMP}}');
             this.load.image('guestagent2', '/static/guestagent2.webp?v={{VERSION_TIMESTAMP}}');
             this.load.spritesheet('guest_anim_1', '/static/guest_anim_1.webp?v={{VERSION_TIMESTAMP}}', { frameWidth: 32, frameHeight: 32 });
+            
+            // 加载皮卡丘素材 (和NPC一样大)
+            this.load.image('pikachu', '/static/pikachu.png?v={{VERSION_TIMESTAMP}}');
             this.load.spritesheet('guest_anim_2', '/static/guest_anim_2.webp?v={{VERSION_TIMESTAMP}}', { frameWidth: 32, frameHeight: 32 });
             this.load.spritesheet('guest_anim_3', '/static/guest_anim_3.webp?v={{VERSION_TIMESTAMP}}', { frameWidth: 32, frameHeight: 32 });
             this.load.spritesheet('guest_anim_4', '/static/guest_anim_4.webp?v={{VERSION_TIMESTAMP}}', { frameWidth: 32, frameHeight: 32 });
@@ -1794,6 +2005,84 @@
                 const next = Math.floor(Math.random() * window.posterFrameCount);
                 window.posterSprite.setFrame(next);
             });
+
+            // 创建皮卡丘 - 使用 PokeAPI 官方素材 (和NPC一样大)
+            function createPikachu(game, x, y) {
+                // 创建皮卡丘精灵 (使用下载的官方素材)
+                let pikachu;
+                
+                // 使用小版本，和 guest_anim (32x32) 保持一致
+                if (game.textures.exists('pikachu')) {
+                    // 32px 版本，缩放到和NPC一致
+                    pikachu = game.add.image(x, y, 'pikachu');
+                    pikachu.setScale(2.0); // 扩大四倍
+                } else {
+                    // 备用：使用简单的圆形代表
+                    pikachu = game.add.circle(x, y, 16, 0xFFD700);
+                }
+                
+                pikachu.setDepth(2500);
+                pikachu.setOrigin(0.5, 1); // 底部居中
+                
+                // 存储引用
+                window.pikachuSprite = pikachu;
+                window.pikachuBaseY = y;
+                window.pikachuOriginalX = x;
+                
+                // 添加点击交互
+                pikachu.setInteractive({ useHandCursor: true });
+                pikachu.on('pointerdown', () => {
+                    // 跳动动画
+                    game.tweens.add({
+                        targets: pikachu,
+                        y: y - 25,
+                        duration: 100,
+                        yoyo: true,
+                        ease: 'Sine.easeOut'
+                    });
+                    // 播放叫声
+                    playPikachuSound();
+                });
+                
+                return pikachu;
+            }
+            
+            // 创建皮卡丘 - 放在休息区
+            createPikachu(game, 620, 420);
+            
+            // 皮卡丘移动动画 - 在休息区范围内移动
+            function animatePikachu() {
+                if (!window.pikachuSprite) return;
+                
+                const pikachu = window.pikachuSprite;
+                // 休息区范围 (参考 breakroom 区域)
+                const targetX = 550 + Math.random() * 200;
+                const targetY = 300 + Math.random() * 150;
+                
+                game.tweens.add({
+                    targets: pikachu,
+                    x: targetX,
+                    y: targetY,
+                    duration: 3000 + Math.random() * 2000,
+                    ease: 'Sine.easeInOut',
+                    onComplete: () => {
+                        setTimeout(animatePikachu, 2000 + Math.random() * 3000);
+                    }
+                });
+                
+                // 移动时摇摆
+                game.tweens.add({
+                    targets: pikachu,
+                    angle: { from: -8, to: 8 },
+                    duration: 400,
+                    yoyo: true,
+                    repeat: -1,
+                    ease: 'Sine.easeInOut'
+                });
+            }
+            
+            // 启动皮卡丘移动
+            setTimeout(animatePikachu, 3000);
 
             // Random cat at (94,557) (frame 0-15, 160x160 each)
             const catsFrameCount = 16; // 4x4 grid
@@ -2090,6 +2379,55 @@
             
             // 恢复音乐状态
             restoreMusicState();
+            
+            // AI 状态缓存 - 用于检测变化
+            let lastSyncedState = null;
+            
+            // 同步 OpenClaw AI 状态
+            async function syncOpenClawState() {
+                try {
+                    const response = await fetch('/openclaw-status', { 
+                        cache: 'no-store',
+                        signal: AbortSignal.timeout(3000)
+                    });
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.state && data.state !== lastSyncedState) {
+                            lastSyncedState = data.state;
+                            
+                            const stateMap = {
+                                'writing': '工作中',
+                                'researching': '调研中',
+                                'executing': '执行中',
+                                'syncing': '同步中',
+                                'idle': '待命中',
+                                'error': '报警中'
+                            };
+                            const stateText = stateMap[data.state] || data.state;
+                            const detailText = data.detail || stateText;
+                            
+                            // 立即更新应用状态
+                            await fetch('/set_state', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ 
+                                    state: data.state, 
+                                    detail: detailText 
+                                })
+                            });
+                            
+                            console.log('🤖 AI状态同步:', data.state, detailText);
+                        }
+                    }
+                } catch (e) {
+                    // 忽略错误
+                }
+            }
+            
+            // 立即同步
+            syncOpenClawState();
+            // 频繁同步 (每5秒) 确保状态一致
+            setInterval(syncOpenClawState, 5000);
 
             fetchStatus();
             fetchGuestAgents();

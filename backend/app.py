@@ -738,6 +738,39 @@ def health():
     return jsonify({"status": "ok", "timestamp": datetime.now().isoformat()})
 
 
+# OpenClaw 状态文件路径 - 存放在项目根目录
+OPENCLAW_STATE_FILE = os.path.join(ROOT_DIR, ".openclaw_state.json")
+
+
+@app.route("/openclaw-status", methods=["GET"])
+def get_openclaw_status():
+    """获取 OpenClaw AI 的当前状态"""
+    try:
+        # 尝试从 OpenClaw 状态文件读取
+        if os.path.exists(OPENCLAW_STATE_FILE):
+            with open(OPENCLAW_STATE_FILE, "r", encoding="utf-8") as f:
+                oc_state = json.load(f)
+                return jsonify({
+                    "state": oc_state.get("state", "idle"),
+                    "detail": oc_state.get("detail", ""),
+                    "timestamp": oc_state.get("timestamp", datetime.now().isoformat())
+                })
+        
+        # 如果没有状态文件，返回默认状态
+        return jsonify({
+            "state": "idle",
+            "detail": "AI 待机中",
+            "timestamp": datetime.now().isoformat()
+        })
+    except Exception as e:
+        return jsonify({
+            "state": "idle",
+            "detail": "AI 待机中",
+            "error": str(e),
+            "timestamp": datetime.now().isoformat()
+        })
+
+
 @app.route("/yesterday-memo", methods=["GET"])
 def get_yesterday_memo():
     """获取昨日小日记"""
@@ -937,6 +970,44 @@ def set_state_endpoint():
         state["updated_at"] = datetime.now().isoformat()
         save_state(state)
         return jsonify({"status": "ok"})
+    except Exception as e:
+        return jsonify({"status": "error", "msg": str(e)}), 500
+
+
+@app.route("/update-openclaw-state", methods=["POST"])
+def update_openclaw_state():
+    """更新 OpenClaw AI 状态（供外部调用）"""
+    try:
+        data = request.get_json()
+        if not isinstance(data, dict):
+            return jsonify({"status": "error", "msg": "invalid json"}), 400
+        
+        state = data.get("state", "idle")
+        detail = data.get("detail", "")
+        
+        # 验证状态
+        valid_states = {"idle", "writing", "researching", "executing", "syncing", "error"}
+        if state not in valid_states:
+            state = "idle"
+        
+        # 保存到 OpenClaw 状态文件
+        oc_state = {
+            "state": state,
+            "detail": detail,
+            "timestamp": datetime.now().isoformat()
+        }
+        
+        with open(OPENCLAW_STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump(oc_state, f, ensure_ascii=False, indent=2)
+        
+        # 同时更新 Star Office 状态
+        current_state = load_state()
+        current_state["state"] = state
+        current_state["detail"] = detail
+        current_state["updated_at"] = datetime.now().isoformat()
+        save_state(current_state)
+        
+        return jsonify({"status": "ok", "state": state, "detail": detail})
     except Exception as e:
         return jsonify({"status": "error", "msg": str(e)}), 500
 
