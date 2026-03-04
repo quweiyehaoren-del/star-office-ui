@@ -257,6 +257,17 @@ python3 set_state.py idle "待命中"
 
 ---
 
+## 🚀 更新计划
+
+本项目将持续迭代，预计每周更新：
+
+- **日常更新**：每日发布新角色、交互动画或场景优化
+- **角色扩展**：陆续添加更多像素风格角色
+- **交互优化**：增加点击互动、动画效果
+- **场景丰富**：完善办公室各区域细节
+
+---
+
 ## 项目结构（简版）
 
 ```text
@@ -477,6 +488,17 @@ If you make an interesting modification, please share!
   https://x.com/ring_hyacinth
 - **X: Simon Lee (@simonxxoo)**
   https://x.com/simonxxoo
+
+---
+
+## 🚀 Update Plan
+
+This project will continue to iterate with weekly updates:
+
+- **Daily Updates**: New characters, interaction animations, or scene optimizations released daily
+- **Character Expansion**: More pixel art characters coming soon
+- **Interaction Improvements**: More click interactions and animations
+- **Scene Enrichment**: Finer details for all office areas
 
 ---
 
